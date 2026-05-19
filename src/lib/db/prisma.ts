@@ -1,0 +1,26 @@
+/**
+ * Prisma Client Singleton
+ *
+ * In development, Next.js hot-reloads create multiple Prisma instances.
+ * This ensures we reuse a single instance across the app.
+ *
+ * Usage: import { prisma } from "@/lib/db/prisma"
+ */
+
+import { PrismaClient } from "@/generated/prisma/client"
+import { PrismaPg } from "@prisma/adapter-pg"
+import pg from "pg"
+
+function createPrismaClient() {
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL })
+  const adapter = new PrismaPg(pool)
+  return new PrismaClient({ adapter })
+}
+
+const globalForPrisma = globalThis as unknown as {
+  prisma: ReturnType<typeof createPrismaClient> | undefined
+}
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient()
+
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma
